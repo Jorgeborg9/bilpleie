@@ -1,0 +1,107 @@
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --color-background: #f7f7f8;
+  --color-surface: #ffffff;
+  --color-surface-strong: #f1f3f6;
+  --color-soft: #f8fafc;
+  --color-accent: #e11d2e;
+  --color-accent-soft: #fb7185;
+  --color-copy: #111827;
+  --color-copy-muted: #5b6472;
+  --font-sans: "Manrope", sans-serif;
+  --font-display: "Space Grotesk", sans-serif;
+  --shadow-premium: 0 24px 80px rgba(15, 23, 42, 0.08);
+}
+
+@layer base {
+  * {
+    @apply box-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply m-0 bg-[var(--color-background)] font-sans text-[var(--color-copy)] antialiased;
+    background-image:
+      radial-gradient(circle at top, rgba(225, 29, 46, 0.08), transparent 24%),
+      linear-gradient(180deg, #fbfbfc 0%, #f7f7f8 45%, #f2f4f7 100%);
+  }
+
+  a {
+    @apply text-inherit no-underline;
+  }
+}
+
+@layer components {
+  .shell {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .section {
+    @apply py-18 sm:py-24;
+  }
+
+  .panel {
+    @apply rounded-[2rem] border border-black/6 bg-[var(--color-surface)] backdrop-blur-sm;
+    box-shadow: var(--shadow-premium);
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-full bg-gradient-to-r from-[var(--color-accent)] to-[#ff5b5b] px-7 py-4 text-base font-extrabold text-white transition duration-300 hover:-translate-y-0.5 hover:from-[#ff3948] hover:to-[#ff7a7a];
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center rounded-full border border-black/8 bg-white px-7 py-4 text-base font-bold text-[var(--color-copy)] transition duration-300 hover:-translate-y-0.5 hover:border-black/15 hover:bg-[var(--color-surface-strong)];
+  }
+
+  .section-kicker {
+    @apply mb-3 inline-flex rounded-full border border-[var(--color-accent)]/16 bg-[var(--color-accent)]/8 px-4 py-2 text-xs font-bold uppercase tracking-[0.24em] text-[var(--color-accent)];
+  }
+
+  .display-title {
+    @apply font-[var(--font-display)] text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl;
+  }
+
+  .card-hover {
+    @apply transition duration-300 hover:scale-[1.03];
+  }
+
+  .review-rail {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .review-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .review-rail-card {
+    width: min(82vw, 25rem);
+    scroll-snap-align: start;
+  }
+
+  .review-clamp {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 6;
+    overflow: hidden;
+  }
+
+  .review-clamp-compact {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+}
+
+@media (min-width: 1024px) {
+  .review-rail-card {
+    width: calc((100% - 3rem) / 3);
+    min-width: calc((100% - 3rem) / 3);
+  }
+}
