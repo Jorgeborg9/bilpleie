@@ -77,12 +77,14 @@ function ServiceCard({ title, description, ctaText }) {
   );
 }
 
-function TestimonialCard({ name, quote }) {
+function TestimonialCard({ name, quote, source, horizontal }) {
   const [expanded, setExpanded] = useState(false);
   const isLongReview = quote.length > 180;
 
   return (
-    <article className="review-rail-card panel flex shrink-0 snap-start flex-col p-5">
+    <article
+      className={`review-rail-card panel flex flex-col p-5 ${horizontal ? "w-[min(82vw,24rem)] shrink-0 snap-start sm:w-[22rem] lg:w-[24rem]" : "w-full"}`}
+    >
       <div className="flex gap-1 text-[var(--color-accent)]" aria-label="5 av 5 stjerner">
         {Array.from({ length: 5 }).map((_, index) => (
           <svg key={index} viewBox="0 0 24 24" className="h-4.5 w-4.5 fill-current sm:h-5 sm:w-5">
@@ -100,7 +102,14 @@ function TestimonialCard({ name, quote }) {
           {expanded ? "Vis mindre" : "Les mer"}
         </button>
       ) : null}
-      <p className="mt-3 text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-copy-muted)]">{name}</p>
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-copy-muted)]">{name}</p>
+        {source ? (
+          <span className="rounded-full border border-black/6 bg-[var(--color-soft)] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--color-copy-muted)]">
+            Fra {source}
+          </span>
+        ) : null}
+      </div>
     </article>
   );
 }
@@ -133,7 +142,7 @@ export default function BusinessPage({ business }) {
   const heroSecondaryCtaHref = business.hero.secondaryCtaHref ?? "#tjenester";
   const brandLogo = business.navigation.logo;
   const heroHighlights = business.hero.highlights ?? [];
-  const reviewsHorizontal = business.reviewsSection.layout === "horizontal";
+  const reviewsHorizontal = business.reviewsSection.layout === "horizontal" || business.reviewsSection.items.length > 3;
   const whyChooseUsVisual = business.whyChooseUsSection.variant === "visual";
   const galleryEditorial = business.gallerySection.variant === "editorial";
   const pricingRows = business.pricingSection
@@ -317,7 +326,12 @@ export default function BusinessPage({ business }) {
               className={`review-rail mt-8 flex gap-4 overflow-x-auto pb-2 sm:gap-5 sm:pb-3 ${reviewsHorizontal ? "snap-x snap-mandatory" : "flex-wrap"}`}
             >
               {business.reviewsSection.items.map((testimonial) => (
-                <TestimonialCard key={testimonial.name} {...testimonial} />
+                <TestimonialCard
+                  key={testimonial.name}
+                  {...testimonial}
+                  horizontal={reviewsHorizontal}
+                  source={testimonial.source ?? business.reviewsSection.sourceLabel}
+                />
               ))}
             </div>
           </div>

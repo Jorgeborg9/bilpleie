@@ -98,10 +98,3 @@
     overflow: hidden;
   }
 }
-
-@media (min-width: 1024px) {
-  .review-rail-card {
-    width: calc((100% - 3rem) / 3);
-    min-width: calc((100% - 3rem) / 3);
-  }
-}

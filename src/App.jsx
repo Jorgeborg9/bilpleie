@@ -1,6 +1,15 @@
 import { useEffect } from "react";
+import AdminPage from "./components/AdminPage";
 import BusinessPage from "./components/BusinessPage";
 import { businesses, getBusinessByPath, jbBilpleie } from "./data/businesses";
+
+function normalizePath(pathname) {
+  if (!pathname) {
+    return "/";
+  }
+
+  return pathname.endsWith("/") && pathname !== "/" ? pathname.slice(0, -1) : pathname;
+}
 
 function NotFound() {
   return (
@@ -24,11 +33,17 @@ function NotFound() {
 }
 
 export default function App() {
-  const business = getBusinessByPath(window.location.pathname);
+  const pathname = normalizePath(window.location.pathname);
+  const isAdminRoute = pathname === "/admin" || pathname === "/demo-manager";
+  const business = isAdminRoute ? null : getBusinessByPath(pathname);
 
   useEffect(() => {
-    const activeBusiness = business ?? jbBilpleie;
-    document.title = activeBusiness.seo.title;
+    if (isAdminRoute) {
+      document.title = "Demo manager | Bilpleie";
+    } else {
+      const activeBusiness = business ?? jbBilpleie;
+      document.title = activeBusiness.seo.title;
+    }
 
     let description = document.querySelector('meta[name="description"]');
     if (!description) {
@@ -37,8 +52,17 @@ export default function App() {
       document.head.appendChild(description);
     }
 
-    description.setAttribute("content", activeBusiness.seo.description);
-  }, [business]);
+    description.setAttribute(
+      "content",
+      isAdminRoute
+        ? "Intern demo manager for bilpleie templates."
+        : (business ?? jbBilpleie).seo.description,
+    );
+  }, [business, isAdminRoute]);
+
+  if (isAdminRoute) {
+    return <AdminPage businesses={businesses} />;
+  }
 
   if (!business) {
     return <NotFound />;

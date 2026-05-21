@@ -58,6 +58,7 @@ function resolveGalleryItems(items = []) {
 export function withBilpleieDefaultImages(business) {
   return {
     ...business,
+    demoType: business.demoType ?? "bilpleie",
     hero: {
       ...business.hero,
       image: {

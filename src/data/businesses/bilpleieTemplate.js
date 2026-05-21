@@ -6,6 +6,7 @@
 // Leave image fields empty unless the business needs custom local images.
 
 const bilpleieTemplate = {
+  demoType: "bilpleie",
   slug: "new-demo-slug",
   path: "/bilpleie/new-demo-slug",
   aliases: [],
@@ -64,6 +65,8 @@ const bilpleieTemplate = {
     { title: "Grundig arbeid", icon: "shield" },
   ],
   reviewsSection: {
+    source: "Google",
+    sourceLabel: "Google",
     heading: {
       kicker: "Anmeldelser",
       title: "Kunder merker forskjellen",
