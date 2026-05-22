@@ -79,7 +79,16 @@ function ServiceCard({ title, description, ctaText }) {
 
 function TestimonialCard({ name, quote, source, horizontal }) {
   const [expanded, setExpanded] = useState(false);
-  const isLongReview = quote.length > 180;
+  const safeQuote = typeof quote === "string" ? quote.trim() : "";
+  const safeName = typeof name === "string" && name.trim() ? name.trim() : "Kunde";
+  const safeSource = typeof source === "string" ? source.trim() : "";
+
+  if (!safeQuote) {
+    console.warn("BusinessPage received a testimonial without usable quote text.", { name, quote, source });
+    return null;
+  }
+
+  const isLongReview = safeQuote.length > 180;
 
   return (
     <article
@@ -92,7 +101,7 @@ function TestimonialCard({ name, quote, source, horizontal }) {
           </svg>
         ))}
       </div>
-      <p className={`${expanded ? "" : "review-clamp-compact"} mt-3 text-[15px] leading-6 text-[var(--color-copy)]`}>“{quote}”</p>
+      <p className={`${expanded ? "" : "review-clamp-compact"} mt-3 text-[15px] leading-6 text-[var(--color-copy)]`}>“{safeQuote}”</p>
       {isLongReview ? (
         <button
           type="button"
@@ -103,10 +112,10 @@ function TestimonialCard({ name, quote, source, horizontal }) {
         </button>
       ) : null}
       <div className="mt-3 flex items-center justify-between gap-3">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-copy-muted)]">{name}</p>
-        {source ? (
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-copy-muted)]">{safeName}</p>
+        {safeSource ? (
           <span className="rounded-full border border-black/6 bg-[var(--color-soft)] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--color-copy-muted)]">
-            Fra {source}
+            Fra {safeSource}
           </span>
         ) : null}
       </div>

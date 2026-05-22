@@ -340,6 +340,22 @@ function hasFilledArray(items) {
   return Array.isArray(items) && items.some(hasFilledRow);
 }
 
+function mergeRowWithDefaults(createEmptyRow, item) {
+  const defaults = createEmptyRow();
+  const nextRow = { ...defaults };
+
+  if (!item || typeof item !== "object") {
+    return nextRow;
+  }
+
+  for (const [key, defaultValue] of Object.entries(defaults)) {
+    const value = item[key];
+    nextRow[key] = value === undefined || value === null ? defaultValue : value;
+  }
+
+  return nextRow;
+}
+
 function normalizeDraftRows(items, createEmptyRow, { preserveAtLeastOne = true } = {}) {
   if (!Array.isArray(items)) {
     return preserveAtLeastOne ? [createEmptyRow()] : [];
@@ -347,10 +363,7 @@ function normalizeDraftRows(items, createEmptyRow, { preserveAtLeastOne = true }
 
   const normalized = items
     .filter((item) => item && typeof item === "object")
-    .map((item) => ({
-      ...createEmptyRow(),
-      ...item,
-    }));
+    .map((item) => mergeRowWithDefaults(createEmptyRow, item));
 
   if (!normalized.length) {
     return preserveAtLeastOne ? [createEmptyRow()] : [];
