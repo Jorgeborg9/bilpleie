@@ -19,6 +19,7 @@ const PORT = Number(process.env.ADMIN_API_PORT || 8787);
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 const OPENAI_MODEL = process.env.OPENAI_AUTOFILL_MODEL || "gpt-4.1-mini";
 const logosPublicDir = path.join(projectRoot, "public", "images", "bilpleie", "logos");
+const heroesPublicDir = path.join(projectRoot, "public", "images", "bilpleie", "heroes");
 const businessesDir = path.join(projectRoot, "src", "data", "businesses");
 const businessesIndexPath = path.join(businessesDir, "index.js");
 
@@ -187,22 +188,49 @@ function parseDataUrl(dataUrl) {
   };
 }
 
-async function saveLogoImage({ dataUrl, slug, businessName, originalName }) {
+async function savePublicImage({ dataUrl, slug, businessName, originalName, kind, publicDir, publicBasePath, defaultBaseName }) {
   const { extension, buffer } = parseDataUrl(dataUrl);
-  const baseName = slugify(slug || businessName || originalName || "bilpleie-logo") || "bilpleie-logo";
+  const baseName = slugify(slug || businessName || originalName || defaultBaseName) || defaultBaseName;
   const uniqueSuffix = `${Date.now()}-${crypto.randomBytes(4).toString("hex")}`;
   const fileName = `${baseName}-${uniqueSuffix}.${extension}`;
-  const absolutePath = path.join(logosPublicDir, fileName);
-  const publicPath = `/images/bilpleie/logos/${fileName}`;
+  const absolutePath = path.join(publicDir, fileName);
+  const publicPath = `${publicBasePath}/${fileName}`;
 
-  await fs.mkdir(logosPublicDir, { recursive: true });
+  await fs.mkdir(publicDir, { recursive: true });
   await fs.writeFile(absolutePath, buffer);
 
   return {
+    kind,
     fileName,
     absolutePath,
     publicPath,
   };
+}
+
+async function saveLogoImage({ dataUrl, slug, businessName, originalName }) {
+  return savePublicImage({
+    dataUrl,
+    slug,
+    businessName,
+    originalName,
+    kind: "logo",
+    publicDir: logosPublicDir,
+    publicBasePath: "/images/bilpleie/logos",
+    defaultBaseName: "bilpleie-logo",
+  });
+}
+
+async function saveHeroImage({ dataUrl, slug, businessName, originalName }) {
+  return savePublicImage({
+    dataUrl,
+    slug,
+    businessName,
+    originalName,
+    kind: "hero",
+    publicDir: heroesPublicDir,
+    publicBasePath: "/images/bilpleie/heroes",
+    defaultBaseName: "bilpleie-hero",
+  });
 }
 
 async function fileExists(targetPath) {
@@ -482,6 +510,35 @@ const server = http.createServer(async (request, response) => {
       sendJson(response, 400, {
         ok: false,
         error: error.message || "Could not save logo image.",
+      });
+      return;
+    }
+  }
+
+  if (request.url === "/api/admin/upload-hero" && request.method === "POST") {
+    try {
+      const body = await parseJsonBody(request);
+      if (!body?.dataUrl) {
+        sendJson(response, 400, { ok: false, error: "No hero image was provided." });
+        return;
+      }
+
+      const result = await saveHeroImage({
+        dataUrl: body.dataUrl,
+        slug: body.slug,
+        businessName: body.businessName,
+        originalName: body.originalName,
+      });
+
+      sendJson(response, 200, {
+        ok: true,
+        ...result,
+      });
+      return;
+    } catch (error) {
+      sendJson(response, 400, {
+        ok: false,
+        error: error.message || "Could not save hero image.",
       });
       return;
     }

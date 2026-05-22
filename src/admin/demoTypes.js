@@ -72,8 +72,12 @@ function formatReviewSummary(reviewSource, googleRating, reviewCount) {
   return `${prefix} basert på ${reviewCount} anmeldelser`;
 }
 
-function normalizeRowItems(items) {
-  return items.filter((item) => Object.values(item).some((value) => `${value ?? ""}`.trim() !== ""));
+function normalizeRowItems(items = []) {
+  if (!Array.isArray(items)) {
+    return [];
+  }
+
+  return items.filter((item) => item && typeof item === "object" && Object.values(item).some((value) => `${value ?? ""}`.trim() !== ""));
 }
 
 function createBilpleieDraft() {
@@ -93,6 +97,8 @@ function createBilpleieDraft() {
     reviewSource: "Google",
     logoPath: "",
     logoUpload: null,
+    heroImagePath: "",
+    heroImageUpload: null,
     heroHeadline: "",
     heroSubtext: "",
     heroKicker: "",
@@ -129,8 +135,12 @@ function buildBilpleieBusinessData(draft) {
   const primaryContactHref = phoneDisplay ? toPhoneHref(phoneDisplay) : toEmailHref(emailDisplay);
   const hasPhone = Boolean(phoneDisplay);
   const logoSrc = draft.logoUpload?.publicPath || draft.logoPath.trim();
+  const heroImageSrc = draft.heroImageUpload?.publicPath || draft.heroImagePath.trim();
 
   const template = structuredClone(bilpleieTemplate);
+  const serviceItems = services.length ? services : template.servicesSection.items;
+  const pricingItems = prices.length ? prices : template.pricingSection.items;
+  const reviewItems = reviews.length ? reviews : template.reviewsSection.items;
 
   const businessData = {
     ...template,
@@ -175,24 +185,30 @@ function buildBilpleieBusinessData(draft) {
       title: draft.heroHeadline.trim(),
       description: draft.heroSubtext.trim(),
       highlights: [cityOrArea, phoneDisplay ? "Rask kontakt" : "", draft.googleRating.trim() ? `${draft.googleRating.trim()} ★` : ""].filter(Boolean),
+      ...(heroImageSrc
+        ? {
+            image: {
+              src: heroImageSrc,
+              alt: businessName ? `${businessName} hero-bilde` : "Bilpleie hero-bilde",
+            },
+          }
+        : {}),
     },
     reviewsSection: {
       ...template.reviewsSection,
       source: reviewSource,
       sourceLabel: getReviewSourceLabel(reviewSource),
       summary: reviewSummary,
-      items: reviews,
+      items: reviewItems,
     },
     servicesSection: {
       ...template.servicesSection,
-      items: services,
+      items: serviceItems,
     },
-    pricingSection: prices.length
-      ? {
-          ...template.pricingSection,
-          items: prices,
-        }
-      : undefined,
+    pricingSection: {
+      ...template.pricingSection,
+      items: pricingItems,
+    },
     whyChooseUsSection: template.whyChooseUsSection,
     gallerySection: template.gallerySection,
     contactSection: {

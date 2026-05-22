@@ -130,6 +130,18 @@ function PricingRow({ title, price, description }) {
   );
 }
 
+function safeArray(items, label) {
+  if (Array.isArray(items)) {
+    return items;
+  }
+
+  if (items !== undefined) {
+    console.warn(`BusinessPage expected an array for ${label}, but received`, items);
+  }
+
+  return [];
+}
+
 export default function BusinessPage({ business }) {
   const [contactSubmitted, setContactSubmitted] = useState(false);
   const reviewsRailRef = useRef(null);
@@ -138,17 +150,23 @@ export default function BusinessPage({ business }) {
     () => business.navigation.callLabel ?? `Ring ${business.contact.phoneDisplay}`,
     [business.contact.phoneDisplay, business.navigation.callLabel],
   );
-  const navigationLinks = business.navigation.links ?? [];
+  const navigationLinks = safeArray(business.navigation.links, "navigation.links");
   const heroSecondaryCtaHref = business.hero.secondaryCtaHref ?? "#tjenester";
   const brandLogo = business.navigation.logo;
-  const heroHighlights = business.hero.highlights ?? [];
-  const reviewsHorizontal = business.reviewsSection.layout === "horizontal" || business.reviewsSection.items.length > 3;
+  const heroHighlights = safeArray(business.hero.highlights, "hero.highlights");
+  const trustBadges = safeArray(business.trustBadges, "trustBadges");
+  const reviewItems = safeArray(business.reviewsSection?.items, "reviewsSection.items");
+  const serviceItems = safeArray(business.servicesSection?.items, "servicesSection.items");
+  const whyChooseUsItems = safeArray(business.whyChooseUsSection?.items, "whyChooseUsSection.items");
+  const galleryItems = safeArray(business.gallerySection?.items, "gallerySection.items");
+  const pricingItems = safeArray(business.pricingSection?.items, "pricingSection.items");
+  const reviewsHorizontal = business.reviewsSection.layout === "horizontal" || reviewItems.length > 3;
   const whyChooseUsVisual = business.whyChooseUsSection.variant === "visual";
   const galleryEditorial = business.gallerySection.variant === "editorial";
   const pricingRows = business.pricingSection
-    ? Array.from({ length: Math.ceil(business.pricingSection.items.length / 2) }, (_, index) => [
-        business.pricingSection.items[index * 2],
-        business.pricingSection.items[index * 2 + 1],
+    ? Array.from({ length: Math.ceil(pricingItems.length / 2) }, (_, index) => [
+        pricingItems[index * 2],
+        pricingItems[index * 2 + 1],
       ].filter(Boolean))
     : [];
 
@@ -293,7 +311,7 @@ export default function BusinessPage({ business }) {
         <section className="section pb-0 pt-10">
           <div className="shell">
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-              {business.trustBadges.map((item) => (
+              {trustBadges.map((item) => (
                 <div
                   key={item.title}
                   className="panel flex items-center gap-4 rounded-[1.75rem] px-5 py-5"
@@ -325,7 +343,7 @@ export default function BusinessPage({ business }) {
               ref={reviewsRailRef}
               className={`review-rail mt-8 flex gap-4 overflow-x-auto pb-2 sm:gap-5 sm:pb-3 ${reviewsHorizontal ? "snap-x snap-mandatory" : "flex-wrap"}`}
             >
-              {business.reviewsSection.items.map((testimonial) => (
+              {reviewItems.map((testimonial) => (
                 <TestimonialCard
                   key={testimonial.name}
                   {...testimonial}
@@ -341,7 +359,7 @@ export default function BusinessPage({ business }) {
           <div className="shell">
             <SectionHeading {...business.servicesSection.heading} />
             <div className="mt-12 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
-              {business.servicesSection.items.map((service) => (
+              {serviceItems.map((service) => (
                 <ServiceCard key={service.title} {...service} ctaText={business.servicesSection.cardCtaText} />
               ))}
             </div>
@@ -386,7 +404,7 @@ export default function BusinessPage({ business }) {
                 <div className="relative z-10 p-6 sm:p-8 lg:p-10">
                   <SectionHeading {...business.whyChooseUsSection.heading} align="center" invert />
                   <div className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                    {business.whyChooseUsSection.items.map((reason) => (
+                    {whyChooseUsItems.map((reason) => (
                       <article
                         key={reason.title}
                         className="rounded-[1.6rem] border border-white/14 bg-white/10 p-5 backdrop-blur-md shadow-[0_18px_40px_rgba(15,23,42,0.18)]"
@@ -404,8 +422,8 @@ export default function BusinessPage({ business }) {
             ) : (
               <>
                 <SectionHeading {...business.whyChooseUsSection.heading} align="center" />
-                <div className={`mt-12 grid gap-6 ${business.whyChooseUsSection.items.length > 3 ? "md:grid-cols-2 xl:grid-cols-4" : "lg:grid-cols-3"}`}>
-                  {business.whyChooseUsSection.items.map((reason) => (
+                <div className={`mt-12 grid gap-6 ${whyChooseUsItems.length > 3 ? "md:grid-cols-2 xl:grid-cols-4" : "lg:grid-cols-3"}`}>
+                  {whyChooseUsItems.map((reason) => (
                     <article key={reason.title} className="card-hover panel p-7">
                       <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-accent)]/8 text-lg font-bold text-[var(--color-accent)]">
                         {reason.badge ?? reason.title[0]}
@@ -423,24 +441,24 @@ export default function BusinessPage({ business }) {
         <section className="section bg-white/55">
           <div className="shell">
             <SectionHeading {...business.gallerySection.heading} align="center" />
-            {galleryEditorial ? (
+            {galleryEditorial && galleryItems[0] ? (
               <div className="mt-12 grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
                 <article className="group relative overflow-hidden rounded-[2rem] border border-black/6 bg-white shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
                   <img
-                    src={business.gallerySection.items[0].image}
-                    alt={business.gallerySection.items[0].imageAlt ?? `${business.gallerySection.items[0].label} ${business.gallerySection.items[0].title}`}
+                    src={galleryItems[0].image}
+                    alt={galleryItems[0].imageAlt ?? `${galleryItems[0].label} ${galleryItems[0].title}`}
                     className="h-[22rem] w-full object-cover transition duration-300 group-hover:scale-105 sm:h-[28rem]"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#08101b]/82 via-[#08101b]/18 to-transparent" />
                   <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8">
-                    <span className="inline-flex rounded-full border border-white/14 bg-white/12 px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-white">
-                      {business.gallerySection.items[0].label}
+                      <span className="inline-flex rounded-full border border-white/14 bg-white/12 px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-white">
+                      {galleryItems[0].label}
                     </span>
-                    <p className="mt-4 max-w-md text-2xl font-bold text-white sm:text-3xl">{business.gallerySection.items[0].title}</p>
+                    <p className="mt-4 max-w-md text-2xl font-bold text-white sm:text-3xl">{galleryItems[0].title}</p>
                   </div>
                 </article>
                 <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
-                  {business.gallerySection.items.slice(1).map((item) => (
+                  {galleryItems.slice(1).map((item) => (
                     <article
                       key={`${item.label}-${item.title}`}
                       className="group relative overflow-hidden rounded-[1.75rem] border border-black/6 bg-white shadow-[0_24px_60px_rgba(15,23,42,0.08)]"
@@ -463,7 +481,7 @@ export default function BusinessPage({ business }) {
               </div>
             ) : (
               <div className="mt-12 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                {business.gallerySection.items.map((item) => (
+                {galleryItems.map((item) => (
                   <article
                     key={`${item.label}-${item.title}`}
                     className="group relative overflow-hidden rounded-[1.75rem] border border-black/6 bg-white shadow-[0_24px_60px_rgba(15,23,42,0.08)]"

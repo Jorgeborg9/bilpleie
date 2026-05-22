@@ -192,13 +192,13 @@ function ReviewRows({ items, onChange, onAdd, onRemove }) {
   );
 }
 
-function LogoUpload({ logoUpload, onAdd, onRemove }) {
+function AssetUploadCard({ title, description, emptyText, removeLabel, asset, previewClassName = "h-32 object-contain bg-[var(--color-soft)] p-4", onAdd, onRemove }) {
   return (
     <div className="rounded-[1.5rem] border border-black/6 bg-[var(--color-soft)] p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 className="text-base font-bold text-[var(--color-copy)]">Logo upload</h3>
-          <p className="mt-1 text-sm text-[var(--color-copy-muted)]">Brukes i preview og i generert business-fil dersom logo er lastet opp.</p>
+          <h3 className="text-base font-bold text-[var(--color-copy)]">{title}</h3>
+          <p className="mt-1 text-sm text-[var(--color-copy-muted)]">{description}</p>
         </div>
         <input
           type="file"
@@ -207,26 +207,26 @@ function LogoUpload({ logoUpload, onAdd, onRemove }) {
           className="text-sm text-[var(--color-copy-muted)] file:mr-3 file:rounded-full file:border-0 file:bg-white file:px-4 file:py-2 file:font-semibold file:text-[var(--color-copy)]"
         />
       </div>
-      {logoUpload ? (
+      {asset ? (
         <article className="mt-4 max-w-xs overflow-hidden rounded-[1.25rem] border border-black/6 bg-white">
-          <img src={logoUpload.dataUrl} alt={logoUpload.name} className="h-32 w-full object-contain bg-[var(--color-soft)] p-4" />
+          <img src={asset.dataUrl} alt={asset.name} className={`w-full ${previewClassName}`} />
           <div className="grid gap-3 p-3">
             <div>
-              <p className="truncate text-sm font-semibold text-[var(--color-copy)]">{logoUpload.name}</p>
-              <p className="mt-1 text-xs text-[var(--color-copy-muted)]">{Math.round(logoUpload.size / 1024)} KB</p>
-              {logoUpload.publicPath ? <p className="mt-1 text-xs text-[var(--color-copy-muted)]"><code>{logoUpload.publicPath}</code></p> : null}
+              <p className="truncate text-sm font-semibold text-[var(--color-copy)]">{asset.name}</p>
+              <p className="mt-1 text-xs text-[var(--color-copy-muted)]">{Math.round(asset.size / 1024)} KB</p>
+              {asset.publicPath ? <p className="mt-1 break-all text-xs text-[var(--color-copy-muted)]"><code>{asset.publicPath}</code></p> : null}
             </div>
             <button
               type="button"
               onClick={onRemove}
               className="w-fit rounded-full border border-black/8 px-3 py-1.5 text-xs font-semibold text-[var(--color-copy-muted)] transition duration-200 hover:border-black/15 hover:text-[var(--color-copy)]"
             >
-              Fjern logo
+              {removeLabel}
             </button>
           </div>
         </article>
       ) : (
-        <p className="mt-4 text-sm text-[var(--color-copy-muted)]">Ingen logo lastet opp.</p>
+        <p className="mt-4 text-sm text-[var(--color-copy-muted)]">{emptyText}</p>
       )}
     </div>
   );
@@ -323,6 +323,7 @@ function stripScreenshotsForStorage(draft) {
   return {
     ...draft,
     logoUpload: null,
+    heroImageUpload: null,
     screenshots: Object.fromEntries(screenshotGroups.map(({ key }) => [key, []])),
   };
 }
@@ -337,6 +338,69 @@ function hasFilledRow(row) {
 
 function hasFilledArray(items) {
   return Array.isArray(items) && items.some(hasFilledRow);
+}
+
+function normalizeDraftRows(items, createEmptyRow, { preserveAtLeastOne = true } = {}) {
+  if (!Array.isArray(items)) {
+    return preserveAtLeastOne ? [createEmptyRow()] : [];
+  }
+
+  const normalized = items
+    .filter((item) => item && typeof item === "object")
+    .map((item) => ({
+      ...createEmptyRow(),
+      ...item,
+    }));
+
+  if (!normalized.length) {
+    return preserveAtLeastOne ? [createEmptyRow()] : [];
+  }
+
+  return normalized;
+}
+
+function normalizeScreenshotGroups(screenshots, seedScreenshots) {
+  return Object.fromEntries(
+    screenshotGroups.map(({ key }) => [
+      key,
+      Array.isArray(screenshots?.[key]) ? screenshots[key].filter((item) => item && typeof item === "object") : seedScreenshots[key],
+    ]),
+  );
+}
+
+function normalizeAdminDraft(draft, seedDraft) {
+  return {
+    ...seedDraft,
+    ...(draft ?? {}),
+    demoType: seedDraft.demoType,
+    logoUpload: draft?.logoUpload ?? null,
+    heroImageUpload: draft?.heroImageUpload ?? null,
+    services: normalizeDraftRows(draft?.services, demoTypeRegistry[seedDraft.demoType].createEmptyService),
+    prices: normalizeDraftRows(draft?.prices, demoTypeRegistry[seedDraft.demoType].createEmptyPrice),
+    reviews: normalizeDraftRows(draft?.reviews, demoTypeRegistry[seedDraft.demoType].createEmptyReview),
+    screenshots: normalizeScreenshotGroups(draft?.screenshots, seedDraft.screenshots),
+  };
+}
+
+function normalizeExtractedDraft(extractedDraft) {
+  if (!extractedDraft || typeof extractedDraft !== "object") {
+    return null;
+  }
+
+  const bilpleieType = demoTypeRegistry.bilpleie;
+  const seedDraft = bilpleieType.createDraft();
+
+  return {
+    ...seedDraft,
+    ...extractedDraft,
+    demoType: "bilpleie",
+    logoUpload: null,
+    heroImageUpload: null,
+    services: normalizeDraftRows(extractedDraft.services, bilpleieType.createEmptyService, { preserveAtLeastOne: false }),
+    prices: normalizeDraftRows(extractedDraft.prices, bilpleieType.createEmptyPrice, { preserveAtLeastOne: false }),
+    reviews: normalizeDraftRows(extractedDraft.reviews, bilpleieType.createEmptyReview, { preserveAtLeastOne: false }),
+    screenshots: seedDraft.screenshots,
+  };
 }
 
 function summarizeExtractedDraft(extractedDraft) {
@@ -418,8 +482,10 @@ function mergeAutofillIntoDraft(currentDraft, extractedDraft) {
     return currentDraft;
   }
 
+  const normalizedCurrentDraft = normalizeAdminDraft(currentDraft, demoTypeRegistry[currentDraft.demoType].createDraft());
+  const normalizedExtractedDraft = normalizeExtractedDraft(extractedDraft);
   const nextDraft = {
-    ...currentDraft,
+    ...normalizedCurrentDraft,
   };
 
   const scalarFields = [
@@ -441,28 +507,28 @@ function mergeAutofillIntoDraft(currentDraft, extractedDraft) {
   ];
 
   for (const field of scalarFields) {
-    if (isFilledString(extractedDraft[field])) {
-      nextDraft[field] = extractedDraft[field];
+    if (isFilledString(normalizedExtractedDraft[field])) {
+      nextDraft[field] = normalizedExtractedDraft[field];
     }
   }
 
-  if (hasFilledArray(extractedDraft.services)) {
-    nextDraft.services = extractedDraft.services;
+  if (hasFilledArray(normalizedExtractedDraft.services)) {
+    nextDraft.services = normalizedExtractedDraft.services;
   }
-  if (hasFilledArray(extractedDraft.prices)) {
-    nextDraft.prices = extractedDraft.prices;
+  if (hasFilledArray(normalizedExtractedDraft.prices)) {
+    nextDraft.prices = normalizedExtractedDraft.prices;
   }
-  if (hasFilledArray(extractedDraft.reviews)) {
-    nextDraft.reviews = extractedDraft.reviews;
-  }
-
-  if (isFilledString(extractedDraft.internalNotes)) {
-    nextDraft.internalNotes = isFilledString(currentDraft.internalNotes)
-      ? `${currentDraft.internalNotes.trim()}\n\nAI-notater:\n${extractedDraft.internalNotes.trim()}`
-      : extractedDraft.internalNotes;
+  if (hasFilledArray(normalizedExtractedDraft.reviews)) {
+    nextDraft.reviews = normalizedExtractedDraft.reviews;
   }
 
-  return nextDraft;
+  if (isFilledString(normalizedExtractedDraft.internalNotes)) {
+    nextDraft.internalNotes = isFilledString(normalizedCurrentDraft.internalNotes)
+      ? `${normalizedCurrentDraft.internalNotes.trim()}\n\nAI-notater:\n${normalizedExtractedDraft.internalNotes.trim()}`
+      : normalizedExtractedDraft.internalNotes;
+  }
+
+  return normalizeAdminDraft(nextDraft, demoTypeRegistry[nextDraft.demoType].createDraft());
 }
 
 function fileToScreenshotAsset(file) {
@@ -503,7 +569,7 @@ async function parseApiResponse(response) {
 }
 
 export default function AdminPage({ businesses }) {
-  const initialDraft = useMemo(() => demoTypeRegistry.bilpleie.createDraft(), []);
+  const initialDraft = useMemo(() => normalizeAdminDraft(demoTypeRegistry.bilpleie.createDraft(), demoTypeRegistry.bilpleie.createDraft()), []);
   const [draft, setDraft] = useState(initialDraft);
   const [showPreview, setShowPreview] = useState(false);
   const [generatedOutput, setGeneratedOutput] = useState(null);
@@ -527,11 +593,8 @@ export default function AdminPage({ businesses }) {
     try {
       const parsedDraft = JSON.parse(storedDraft);
       if (parsedDraft?.demoType && demoTypeRegistry[parsedDraft.demoType]) {
-        setDraft({
-          ...demoTypeRegistry[parsedDraft.demoType].createDraft(),
-          ...parsedDraft,
-          screenshots: demoTypeRegistry[parsedDraft.demoType].createDraft().screenshots,
-        });
+        const seedDraft = demoTypeRegistry[parsedDraft.demoType].createDraft();
+        setDraft(normalizeAdminDraft(parsedDraft, seedDraft));
       }
     } catch {
       // Ignore invalid stored drafts.
@@ -624,7 +687,7 @@ export default function AdminPage({ businesses }) {
   }
 
   function resetDraft() {
-    const nextDraft = activeType.createDraft();
+    const nextDraft = normalizeAdminDraft(activeType.createDraft(), activeType.createDraft());
     setDraft(nextDraft);
     setGeneratedOutput(null);
     setCopyStatus("");
@@ -758,7 +821,7 @@ export default function AdminPage({ businesses }) {
         throw new Error(payload.error || "Autofyll feilet.");
       }
 
-      setExtractedDraft(payload.draft);
+      setExtractedDraft(normalizeExtractedDraft(payload.draft));
       setExtractionModel(payload.model || "");
     } catch (error) {
       setAutofillError(error.message || "Autofyll feilet.");
@@ -898,7 +961,7 @@ export default function AdminPage({ businesses }) {
                 value={draft.demoType}
                 onChange={(event) => {
                   const nextType = event.target.value;
-                  const nextDraft = demoTypeRegistry[nextType].createDraft();
+                  const nextDraft = normalizeAdminDraft(demoTypeRegistry[nextType].createDraft(), demoTypeRegistry[nextType].createDraft());
                   setDraft(nextDraft);
                   setGeneratedOutput(null);
                   setCopyStatus("");
@@ -980,8 +1043,13 @@ export default function AdminPage({ businesses }) {
           title="Assets / logo"
           description="Hold logo og skjermbilder samlet. Opplastet logo lagres til public-mappen og brukes direkte i preview og output."
         >
-          <LogoUpload
-            logoUpload={draft.logoUpload}
+          <div className="grid gap-4 xl:grid-cols-2">
+            <AssetUploadCard
+            title="Logo upload"
+            description="Brukes i preview og i generert business-fil dersom logo er lastet opp."
+            emptyText="Ingen logo lastet opp."
+            removeLabel="Fjern logo"
+            asset={draft.logoUpload}
             onAdd={async (event) => {
               const file = event.target.files?.[0];
               if (!file) {
@@ -1034,7 +1102,69 @@ export default function AdminPage({ businesses }) {
               }));
               clearGeneratedOutput();
             }}
-          />
+            />
+
+            <AssetUploadCard
+              title="Hero image"
+              description="Lagrer et eget hero-bilde til public-mappen og bruker det i preview og generert demo."
+              emptyText="Ingen hero image lastet opp. Standard bilpleie-hero brukes som fallback."
+              removeLabel="Fjern hero-bilde"
+              asset={draft.heroImageUpload}
+              previewClassName="h-40 object-cover"
+              onAdd={async (event) => {
+                const file = event.target.files?.[0];
+                if (!file) {
+                  return;
+                }
+
+                try {
+                  const asset = await fileToLogoAsset(file);
+                  const response = await fetch("/api/admin/upload-hero", {
+                    method: "POST",
+                    headers: {
+                      "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                      dataUrl: asset.dataUrl,
+                      slug: slugify(draft.slug || draft.businessName),
+                      businessName: draft.businessName,
+                      originalName: asset.name,
+                    }),
+                  });
+                  const payload = await parseApiResponse(response);
+
+                  if (!response.ok || !payload.ok) {
+                    throw new Error(payload.error || "Kunne ikke lagre hero-bilde i public-mappen.");
+                  }
+
+                  setDraft((current) => ({
+                    ...current,
+                    heroImagePath: payload.publicPath,
+                    heroImageUpload: {
+                      ...asset,
+                      publicPath: payload.publicPath,
+                      fileName: payload.fileName,
+                    },
+                  }));
+                  clearGeneratedOutput();
+                  setAutofillError("");
+                  setAutofillNotice(`Hero-bilde lagret til ${payload.publicPath}`);
+                } catch (error) {
+                  setAutofillError(error.message || "Kunne ikke lese hero-bilde.");
+                } finally {
+                  event.target.value = "";
+                }
+              }}
+              onRemove={() => {
+                setDraft((current) => ({
+                  ...current,
+                  heroImagePath: current.heroImageUpload?.publicPath === current.heroImagePath ? "" : current.heroImagePath,
+                  heroImageUpload: null,
+                }));
+                clearGeneratedOutput();
+              }}
+            />
+          </div>
         </AdminSection>
 
         <AdminSection title="Hero" description="Disse feltene styrer toppseksjonen i den offentlige demoen.">
@@ -1042,7 +1172,9 @@ export default function AdminPage({ businesses }) {
             <Field label="Hero kicker">
               <Input value={draft.heroKicker} onChange={(event) => updateField("heroKicker", event.target.value)} />
             </Field>
-            <div />
+            <Field label="Hero image path" hint="Valgfritt. Bruk Vite public path eller ekstern URL. Opplastet hero-bilde overstyrer dette feltet.">
+              <Input value={draft.heroImagePath} onChange={(event) => updateField("heroImagePath", event.target.value)} />
+            </Field>
             <Field label="Hero headline">
               <Input value={draft.heroHeadline} onChange={(event) => updateField("heroHeadline", event.target.value)} />
             </Field>
