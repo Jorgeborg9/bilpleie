@@ -3,13 +3,14 @@ import jbBilpleieConfig from "./jbBilpleie";
 import { withBilpleieDefaultImages } from "./bilpleieImageDefaults";
 import carClinicBergen from "./car-clinic-bergen";
 import unikBilpleie from "./unik-bilpleie";
+import lojalBilpleie from "./lojal-bilpleie";
 
 const jbBilpleie = withBilpleieDefaultImages(jbBilpleieConfig);
 // Register each new demo here after creating its business data file.
 // Example:
 // import acmeBilpleie from "./acmeBilpleie";
 // const businesses = [jbBilpleie, withBilpleieDefaultImages(ibsenBilpleie), withBilpleieDefaultImages(acmeBilpleie)];
-const businesses = [jbBilpleie, withBilpleieDefaultImages(ibsenBilpleie), withBilpleieDefaultImages(carClinicBergen), withBilpleieDefaultImages(unikBilpleie)];
+const businesses = [jbBilpleie, withBilpleieDefaultImages(ibsenBilpleie), withBilpleieDefaultImages(carClinicBergen), withBilpleieDefaultImages(unikBilpleie), withBilpleieDefaultImages(lojalBilpleie)];
 
 function normalizePath(pathname) {
   if (!pathname) {
